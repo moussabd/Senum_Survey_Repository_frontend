@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\UserFactory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -10,66 +11,63 @@ use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-    // REGISTER
     public function register(Request $request)
     {
-        $fields = $request->validate([
-            'name'     => 'required|string|max:255',
-            'email'    => 'required|string|email|unique:users,email',
-            'password' => 'required|string|min:6',
+        $request->validate([
+            'nom' => 'required|string|max:255',
+            'prenom' => 'required|string|max:255',
+            'email' => 'required|string|email|unique:users,email',
+            'password' => 'required|string|min:6|confirmed',
+            'telephone' => 'required|string',
+            'role' => 'required|in:admin,agent',
+            'matricule' => 'required_if:role,agent|string|unique:users,matricule',
+            'date_embauche' => 'required_if:role,agent|date',
         ]);
 
-        $user = User::create([
-            'name'     => $fields['name'],
-            'email'    => $fields['email'],
-            'password' => Hash::make($fields['password']),
-        ]);
+        // Création de l'utilisateur avec la factory
+        $user = UserFactory::createUser([
+            'nom' => $request->nom,
+            'prenom' => $request->prenom,
+            'email' => $request->email,
+            'mot_de_passe' => Hash::make($request->password),
+            'telephone' => $request->telephone,
+            'matricule' => $request->matricule,
+            'date_embauche' => $request->date_embauche,
+            'permissions' => $request->permissions,
+        ], $request->role);
 
-        $token = $user->createToken('api_token')->plainTextToken;
+        // Connexion automatique
+        Auth::login($user);
 
-        return response()->json([
-            'user'  => $user,
-            'token' => $token
-        ], 201);
+        return redirect()->route('dashboard');
     }
 
-    // LOGIN
     public function login(Request $request)
     {
-        $fields = $request->validate([
-            'email'    => 'required|string|email',
-            'password' => 'required|string',
+        $credentials = $request->validate([
+            'email' => 'required|email',
+            'password' => 'required',
         ]);
 
-        $user = User::where('email', $fields['email'])->first();
-
-        if (!$user || !Hash::check($fields['password'], $user->password)) {
-            throw ValidationException::withMessages([
-                'email' => ['Identifiants incorrects.'],
-            ]);
+        if (Auth::attempt([
+            'email' => $credentials['email'],
+            'mot_de_passe' => $credentials['password']
+        ], $request->boolean('remember'))) {
+            
+            $request->session()->regenerate();
+            
+            // Redirection basée sur le rôle
+            $user = Auth::user();
+            
+            if ($user->isAdmin()) {
+                return redirect()->route('admin.dashboard');
+            }
+            
+            return redirect()->route('agent.dashboard');
         }
 
-        $token = $user->createToken('api_token')->plainTextToken;
-
-        return response()->json([
-            'user'  => $user,
-            'token' => $token
-        ], 200);
-    }
-
-    // USER CONNECTÉ
-    public function me(Request $request)
-    {
-        return response()->json($request->user());
-    }
-
-    // LOGOUT
-    public function logout(Request $request)
-    {
-        $request->user()->currentAccessToken()->delete();
-
-        return response()->json([
-            'message' => 'Déconnexion réussie',
-        ]);
+        return back()->withErrors([
+            'email' => 'Identifiants incorrects.',
+        ])->onlyInput('email');
     }
 }
