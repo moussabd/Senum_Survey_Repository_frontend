@@ -2,43 +2,44 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Models\Traits\EnqueteTrait;
 
 class Enquete extends Model
 {
-    use HasFactory;
+    use SoftDeletes, EnqueteTrait;
 
+    protected $table = 'enquetes';
+    
     protected $fillable = [
+        'numero',
         'date_creation',
-        'date_validation',
         'statut',
         'agent_id',
-        'etablissement_id'
+        'etablissement_id',
+        'date_validation',
+        'validateur_id',
+        'version',
+        'enquete_source_id',
+        'raison_duplication',
     ];
-
+    
     protected $casts = [
-        'date_creation' => 'datetime',
+        'date_creation' => 'date',
         'date_validation' => 'datetime',
+    ];
+    
+    protected $appends = [
+        'statut_label',
+        'temps_ecoule',
+        'progression',
     ];
 
     // Relations
     public function agent()
     {
-        return $this->belongsTo(User::class, 'agent_id')
-                ->where('role', 'agent');
-    }
-
-    public function canAccess(User $user) {
-        if ($user->isAdmin()) {
-            return true;
-        }
-
-        if($user->isAgent()) {
-            return $this->agent_id === $user->id;
-        }
-
-        return false;
+        return $this->belongsTo(User::class, 'agent_id');
     }
 
     public function etablissement()
@@ -48,46 +49,105 @@ class Enquete extends Model
 
     public function informationsGenerales()
     {
-        return $this->hasOne(InformationsGenerales::class, 'enquete_id');
+        return $this->hasOne(InformationsGenerales::class);
     }
 
     public function connectivite()
     {
-        return $this->hasOne(Connectivite::class, 'enquete_id');
+        return $this->hasOne(Connectivite::class);
     }
 
     public function caracteristiquesBatiment()
     {
-        return $this->hasOne(CaracteristiquesBatiment::class, 'enquete_id');
+        return $this->hasOne(CaracteristiquesBatiment::class);
     }
 
     public function infrastructureReseau()
     {
-        return $this->hasOne(InfrastructureReseau::class, 'enquete_id');
+        return $this->hasOne(InfrastructureReseau::class);
     }
 
     public function objectifsConnectivite()
     {
-        return $this->hasOne(ObjectifsConnectivite::class, 'enquete_id');
+        return $this->hasOne(ObjectifsConnectivite::class);
     }
 
     public function inventaire()
     {
-        return $this->hasOne(Inventaire::class, 'enquete_id');
+        return $this->hasOne(Inventaire::class);
     }
 
     public function images()
     {
-        return $this->hasMany(Image::class, 'enquete_id');
+        return $this->hasMany(Image::class);
     }
 
     public function fournisseurs()
     {
-        return $this->belongsToMany(Fournisseur::class, 'enquete_fournisseur');
+        return $this->belongsToMany(Fournisseur::class, 'enquete_fournisseur')
+            ->withPivot('services')
+            ->withTimestamps();
     }
 
     public function historiqueModifications()
     {
-        return $this->hasMany(HistoriqueModification::class, 'enquete_id');
+        return $this->hasMany(HistoriqueModification::class);
+    }
+
+    public function validateur()
+    {
+        return $this->belongsTo(User::class, 'validateur_id');
+    }
+
+    public function source()
+    {
+        return $this->belongsTo(Enquete::class, 'enquete_source_id');
+    }
+
+    public function duplicates()
+    {
+        return $this->hasMany(Enquete::class, 'enquete_source_id');
+    }
+
+    /**
+     * Obtenir les sections complétées
+     */
+    public function getSectionsCompletedAttribute(): array
+    {
+        $sections = [
+            'informationsGenerales',
+            'connectivite',
+            'caracteristiquesBatiment',
+            'infrastructureReseau',
+            'objectifsConnectivite',
+            'inventaire',
+            'images',
+            'fournisseurs',
+        ];
+
+        return array_filter($sections, function ($section) {
+            return $this->isSectionComplete($section);
+        });
+    }
+
+    /**
+     * Obtenir les sections manquantes
+     */
+    public function getSectionsMissingAttribute(): array
+    {
+        $sections = [
+            'informationsGenerales',
+            'connectivite',
+            'caracteristiquesBatiment',
+            'infrastructureReseau',
+            'objectifsConnectivite',
+            'inventaire',
+            'images',
+            'fournisseurs',
+        ];
+
+        return array_filter($sections, function ($section) {
+            return !$this->isSectionComplete($section);
+        });
     }
 }

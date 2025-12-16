@@ -156,4 +156,13 @@ return [
         ]),
     ],
 
+    'redirects' => [
+        'login' => null,
+        'logout' => '/login',
+        'password-confirm' => null,
+        'register' => null,
+        'email-verification' => null,
+        'password-reset' => null,
+    ],
+
 ];

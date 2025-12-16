@@ -1,15 +1,101 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\EnqueteController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardController;
 
+
+/*
+|--------------------------------------------------------------------------
+| Web Routes
+|--------------------------------------------------------------------------
+|
+| Here is where you can register web routes for your application. These
+| routes are loaded by the RouteServiceProvider within a group which
+| contains the "web" middleware group. Now create something great!
+|
+*/
+
+// Routes d'authentification
+Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
+Route::post('/login', [AuthController::class, 'login']);
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+// Route d'accueil
 Route::get('/', function () {
-    return view('welcome');
+    return redirect()->route('dashboard');
+})->name('home');
+
+// Routes protégées par authentification
+Route::middleware(['auth'])->group(function () {
+    
+    // Dashboard
+    // Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    
+    // Routes pour les enquêtes
+    Route::prefix('enquetes')->name('enquetes.')->group(function () {
+        // Routes principales des enquêtes
+        Route::get('/', [EnqueteController::class, 'index'])->name('index');
+        Route::get('/create', [EnqueteController::class, 'create'])->name('create');
+        Route::post('/', [EnqueteController::class, 'store'])->name('store');
+        Route::get('/{enquete}', [EnqueteController::class, 'show'])->name('show');
+        Route::get('/{enquete}/edit', [EnqueteController::class, 'edit'])->name('edit');
+        Route::put('/{enquete}', [EnqueteController::class, 'update'])->name('update');
+        Route::delete('/{enquete}', [EnqueteController::class, 'destroy'])->name('destroy');
+        
+        // Routes pour les actions spécifiques des enquêtes
+        Route::post('/{enquete}/submit', [EnqueteController::class, 'submit'])->name('submit');
+        Route::post('/{enquete}/validate', [EnqueteController::class, 'validate'])->name('validate');
+        Route::post('/{enquete}/rejeter', [EnqueteController::class, 'rejeter'])->name('rejeter');
+        Route::get('/{enquete}/history', [EnqueteController::class, 'history'])->name('history');
+        Route::get('/{enquete}/export/excel', [EnqueteController::class, 'exportExcel'])->name('export.excel');
+        Route::get('/{enquete}/export/pdf', [EnqueteController::class, 'exportPDF'])->name('export.pdf');
+        
+        // Routes pour la corbeille (soft delete)
+        Route::get('/trash', [EnqueteController::class, 'trash'])->name('trash');
+        Route::post('/{id}/restore', [EnqueteController::class, 'restore'])->name('restore');
+        Route::delete('/{id}/force', [EnqueteController::class, 'forceDestroy'])->name('forceDestroy');
+        
+        // Routes pour les statistiques
+        Route::get('/stats', [EnqueteController::class, 'stats'])->name('stats');
+    });
+    
+    // Routes pour les établissements (si nécessaire)
+    // Route::resource('etablissements', EtablissementController::class)->except(['show']);
+    
+    // // Routes pour les fournisseurs (si nécessaire)
+    // Route::resource('fournisseurs', FournisseurController::class)->except(['show']);
+    
+    // // Routes pour les rapports
+    // Route::prefix('reports')->name('reports.')->group(function () {
+    //     Route::get('/', [ReportController::class, 'index'])->name('index');
+    //     Route::get('/global', [ReportController::class, 'global'])->name('global');
+    //     Route::get('/regional', [ReportController::class, 'regional'])->name('regional');
+    //     Route::get('/export', [ReportController::class, 'export'])->name('export');
+    // });
+    
+    // // Routes pour le profil utilisateur
+    // Route::prefix('profile')->name('profile.')->group(function () {
+    //     Route::get('/', [ProfileController::class, 'edit'])->name('edit');
+    //     Route::put('/', [ProfileController::class, 'update'])->name('update');
+    //     Route::put('/password', [ProfileController::class, 'updatePassword'])->name('password.update');
+    // });
 });
 
-Route::get('/login', function () {
-    return view('auth.login');
-})->name('login');
+// Routes de fallback pour les erreurs 404
+// Route::fallback(function () {
+//     return response()->view('errors.404', [], 404);
+// });
 
-Route::get('/register', function () {
-    return view('auth.register');
-})->name('register');
+// // Route pour la page de maintenance
+// Route::get('/maintenance', function () {
+//     return view('maintenance');
+// })->name('maintenance');
+
+// // Route pour les tests (à supprimer en production)
+// if (app()->environment('local')) {
+//     Route::get('/test', function () {
+//         return view('test');
+//     });
+// }

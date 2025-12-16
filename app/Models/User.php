@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use App\Models\Traits\AdminTrait;
+use App\Models\Traits\AgentTrait;
+
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -10,6 +13,7 @@ use Laravel\Sanctum\HasApiTokens;
 class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable;
+    use AdminTrait, AgentTrait;   // 🔥 Intégration des traits
 
     protected $fillable = [
         'nom',
@@ -30,24 +34,32 @@ class User extends Authenticatable
 
     protected $casts = [
         'email_verified_at' => 'datetime',
-        'mot_de_passe' => 'hashed',
         'date_embauche' => 'date',
         'permissions' => 'array',
     ];
 
-    // Scope pour les agents
+    public function getAuthPassword() {
+        return $this->mot_de_passe;
+    }
+
+    // ──────────────────────────────────────────────
+    // SCOPES
+    // ──────────────────────────────────────────────
+
     public function scopeAgents($query)
     {
         return $query->where('role', 'agent');
     }
 
-    // Scope pour les admins
     public function scopeAdmins($query)
     {
         return $query->where('role', 'admin');
     }
 
-    // Méthode pour vérifier le rôle
+    // ──────────────────────────────────────────────
+    // ROLE CHECK
+    // ──────────────────────────────────────────────
+
     public function isAgent()
     {
         return $this->role === 'agent';
@@ -58,18 +70,41 @@ class User extends Authenticatable
         return $this->role === 'admin';
     }
 
-    // Relation polymorphique avec les enquêtes (pour l'agent)
+    // ──────────────────────────────────────────────
+    // RELATIONS
+    // ──────────────────────────────────────────────
+
     public function enquetes()
     {
+        // Relation uniquement si c’est un agent
         if ($this->isAgent()) {
             return $this->hasMany(Enquete::class, 'agent_id');
         }
+
         return null;
     }
 
-    // Relation avec l'historique
     public function historiqueModifications()
     {
         return $this->hasMany(HistoriqueModification::class, 'utilisateur_id');
+    }
+
+    // ──────────────────────────────────────────────
+    // FORTIFY / SANCTUM
+    // ──────────────────────────────────────────────
+
+    public function createToken(string $name, array $abilities = ['*'])
+    {
+        return parent::createToken($name, $abilities);
+    }
+
+    public static function findForFortify($username)
+    {
+        return self::where('email', $username)->first();
+    }
+
+    public function validateForFortify($password)
+    {
+        return password_verify($password, $this->mot_de_passe);
     }
 }

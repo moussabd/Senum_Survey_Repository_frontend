@@ -11,30 +11,56 @@ use Illuminate\Support\Str;
  */
 class UserFactory extends Factory
 {
-    /**
-     * The current password being used by the factory.
-     */
-    protected static ?string $password;
 
-    /**
-     * Define the model's default state.
-     *
-     * @return array<string, mixed>
-     */
     public function definition(): array
     {
-        return [
-            'name' => fake()->name(),
-            'email' => fake()->unique()->safeEmail(),
+
+        $role = $this->faker->randomElement(['admin', 'agent']);
+        $baseData = [
+            'nom' => $this->faker->lastName(),
+            'prenom' => $this->faker->firstName(),
+            'email' => $this->faker->unique()->safeEmail(),
             'email_verified_at' => now(),
-            'password' => static::$password ??= Hash::make('password'),
+            'mot_de_passe' => Hash::make('password123'),
             'remember_token' => Str::random(10),
+            'telephone' => $this->faker->phoneNumber(),
         ];
+
+        if($role === 'agent') {
+            $baseData['role'] = 'agent';
+            $baseData['matricule'] = 'AG'. str_pad($this->faker->unique()->numberBetween(1, 9999), 4, '0', STR_PAD_LEFT);
+            $baseData['date_embauche'] = $this->faker->dateTimeBetween('-5 years', 'now');
+        } else {
+            $baseData['role'] = 'admin';
+            $baseData['permissions'] = json_encode(['read', 'write', 'delete', 'manage_users']);
+        }
+
+        return $baseData;
     }
 
     /**
      * Indicate that the model's email address should be unverified.
      */
+    public function admin(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => 'admin',
+            'permissions' => json_encode(['read', 'write', 'delete', 'manage_users']),
+            'matricule' => null,
+            'date_embauche' => null,
+        ]);
+    }
+
+    public function agent(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => 'agent',
+            'matricule' => 'AG' . str_pad($this->faker->unique()->numberBetween(1, 9999), 4, '0', STR_PAD_LEFT),
+            'date_embauche' => $this->faker->dateTimeBetween('-5 years', 'now'),
+            'permissions' => null,
+        ]);
+    }
+
     public function unverified(): static
     {
         return $this->state(fn (array $attributes) => [
