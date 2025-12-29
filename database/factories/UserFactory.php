@@ -20,7 +20,6 @@ class UserFactory extends Factory
             'nom' => $this->faker->lastName(),
             'prenom' => $this->faker->firstName(),
             'email' => $this->faker->unique()->safeEmail(),
-            'email_verified_at' => now(),
             'mot_de_passe' => Hash::make('password123'),
             'remember_token' => Str::random(10),
             'telephone' => $this->faker->phoneNumber(),

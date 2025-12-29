@@ -14,6 +14,101 @@ trait EnqueteTrait {
         });
     }
 
+    public function getCompletionAttribute(): int {
+        $total = 0;
+        $filled = 0;
+
+        $sections = [
+            'informationsGenerales',
+            'connectivite',
+            'caracteristiquesBatiment',
+            'objectifsConnectivite'
+        ];
+
+        foreach ($sections as $section) {
+            [$t, $f] = $this->completionForModel($this->$section);
+            $total += $t;
+            $filled += $f;
+        }
+
+        [$t, $f] = $this->completionInfrastructure();
+        $total += $t;
+        $filled += $f;
+
+        $total += 1;
+    $filled += $this->images()->count() > 0 ? 1 : 0;
+
+    // Fournisseurs
+    $total += 1;
+    $filled += $this->fournisseurs()->count() > 0 ? 1 : 0;
+
+    if ($total === 0) return 0;
+
+    return (int) round(($filled / $total) * 100);
+    }
+
+    protected function completionForModel($model): array
+{
+    if (!$model) {
+        return [1, 0];
+    }
+
+    $fillable = collect($model->getFillable());
+    $total = $fillable->count();
+
+    $filled = $fillable->filter(function ($field) use ($model) {
+        return !is_null($model->$field) && $model->$field !== '';
+    })->count();
+
+    return [$total, $filled];
+}
+
+protected function completionInfrastructure(): array
+{
+    $total = 0;
+    $filled = 0;
+
+    $infra = $this->infrastructureReseau;
+    if (!$infra) {
+        return [1, 0];
+    }
+
+    // Sous-sections obligatoires
+    $subSections = [
+        'wifi',
+        'cablage',
+        'equipementsWAN',
+        'environnementEnergie',
+    ];
+
+    foreach ($subSections as $sub) {
+        [$t, $f] = $this->completionForModel($infra->$sub);
+        $total += $t;
+        $filled += $f;
+    }
+
+    return [$total, $filled];
+}
+
+protected function completionInventaire(): array
+{
+    $inventaire = $this->inventaire;
+    if (!$inventaire) {
+        return [1, 0];
+    }
+
+    $total = 3;
+    $filled = 0;
+
+    if ($inventaire->equipementsReseauActifs()->count() > 0) $filled++;
+    if ($inventaire->equipementsPassifs()->count() > 0) $filled++;
+    if ($inventaire->equipementsEnergie()->count() > 0) $filled++;
+
+    return [$total, $filled];
+}
+
+
+
     public function generateEnqueteNumber(): string {
         $year = date('Y');
         $month = date('m');
@@ -43,7 +138,7 @@ trait EnqueteTrait {
     public function loadFullRelations() {
         return $this->load([
             'agent:id,nom,prenom,email',
-            'etablissement:id,nom,type,adresse,type_etablissement,telephone,email',
+            'etablissement:id,nom,adresse,type_etablissement,telephone,email',
             'informationsGenerales',
             'connectivite',
             'caracteristiquesBatiment',
@@ -82,8 +177,12 @@ trait EnqueteTrait {
         return $this->statut === 'valide';
     }
 
+    public function isRejected(): bool {
+        return $this->statut === 'rejete';
+    }
+
     public function canBeSubmitted(): bool {
-        return $this->statut === 'brouillon';
+        return in_array($this->statut, ['brouillon', 'rejete']);
     }
 
     public function canBeValidated(): bool {
@@ -147,6 +246,8 @@ trait EnqueteTrait {
                     return false;
                 }
             }
+        } else {
+            return false;
         }
 
         return true;
@@ -159,7 +260,7 @@ trait EnqueteTrait {
             ->orWhereHas('etablissement', function($q) use ($search) {
                 $q->where('nom', 'like', "%{$search}%");
             })
-             ->orWhereHas('etablissement', function($q) use ($search) {
+             ->orWhereHas('agent', function($q) use ($search) {
                 $q->where('nom', 'like', "%{$search}%")
                   ->orWhere('prenom', 'like', "%{$search}%")
                   ->orWhere('email', 'like', "%{$search}%");

@@ -9,6 +9,8 @@ class Connectivite extends Model
 {
     use HasFactory;
 
+    protected $table = 'connectivites';
+
     protected $fillable = [
         'enquete_id',
         'responsable_site',

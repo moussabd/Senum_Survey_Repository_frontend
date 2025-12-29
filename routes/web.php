@@ -39,21 +39,21 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/', [EnqueteController::class, 'index'])->name('index');
         Route::get('/create', [EnqueteController::class, 'create'])->name('create');
         Route::post('/', [EnqueteController::class, 'store'])->name('store');
-        Route::get('/{enquete}', [EnqueteController::class, 'show'])->name('show');
+        Route::get('/trash', [EnqueteController::class, 'trash'])->name('trash');
         Route::get('/{enquete}/edit', [EnqueteController::class, 'edit'])->name('edit');
+        Route::get('/{enquete}', [EnqueteController::class, 'show'])->name('show');
         Route::put('/{enquete}', [EnqueteController::class, 'update'])->name('update');
         Route::delete('/{enquete}', [EnqueteController::class, 'destroy'])->name('destroy');
         
         // Routes pour les actions spécifiques des enquêtes
         Route::post('/{enquete}/submit', [EnqueteController::class, 'submit'])->name('submit');
         Route::post('/{enquete}/validate', [EnqueteController::class, 'validate'])->name('validate');
-        Route::post('/{enquete}/rejeter', [EnqueteController::class, 'rejeter'])->name('rejeter');
+        Route::post('/{enquete}/rejeter', [EnqueteController::class, 'rejeter'])->name('rejeter')->middleware('can:validate,enquete');
         Route::get('/{enquete}/history', [EnqueteController::class, 'history'])->name('history');
         Route::get('/{enquete}/export/excel', [EnqueteController::class, 'exportExcel'])->name('export.excel');
         Route::get('/{enquete}/export/pdf', [EnqueteController::class, 'exportPDF'])->name('export.pdf');
         
         // Routes pour la corbeille (soft delete)
-        Route::get('/trash', [EnqueteController::class, 'trash'])->name('trash');
         Route::post('/{id}/restore', [EnqueteController::class, 'restore'])->name('restore');
         Route::delete('/{id}/force', [EnqueteController::class, 'forceDestroy'])->name('forceDestroy');
         
@@ -61,6 +61,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/stats', [EnqueteController::class, 'stats'])->name('stats');
     });
     
+    Route::delete('/images/{image}', [EnqueteController::class, 'deleteImage'])->name('images.destroy');
     // Routes pour les établissements (si nécessaire)
     // Route::resource('etablissements', EtablissementController::class)->except(['show']);
     

@@ -4,11 +4,12 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use App\Models\Traits\EnqueteTrait;
 
 class Enquete extends Model
 {
-    use SoftDeletes, EnqueteTrait;
+    use SoftDeletes, EnqueteTrait, HasFactory;
 
     protected $table = 'enquetes';
     
@@ -34,12 +35,17 @@ class Enquete extends Model
         'statut_label',
         'temps_ecoule',
         'progression',
+        'completion'
     ];
 
     // Relations
     public function agent()
     {
-        return $this->belongsTo(User::class, 'agent_id');
+        return $this->belongsTo(User::class, 'agent_id') ->withDefault([
+            'nom' => 'Non attribué',
+            'prenom' => '',
+            'matricule' => null,
+        ]);
     }
 
     public function etablissement()

@@ -3,7 +3,7 @@
 namespace Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
-
+use App\Models\Enquete;
 /**
  * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Connectivite>
  */
@@ -21,7 +21,7 @@ class ConnectiviteFactory extends Factory
             'responsable_site' => $this->faker->name(),
             'correspondant_technique' => $this->faker->name(),
             'connexion_internet' => $this->faker->randomElement(['ADSL', 'Fibre', 'Satellite', '4G',
-            'Aucune']),
+            '5G','Aucune']),
             'observations' => $this->faker->optional(0.5)->text(200)
         ];
     }

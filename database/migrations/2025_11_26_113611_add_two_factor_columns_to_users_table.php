@@ -11,19 +11,42 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            $table->text('two_factor_secret')
-                ->after('password')
-                ->nullable();
+        if (! Schema::hasTable('users')) {
+            return;
+        }
 
-            $table->text('two_factor_recovery_codes')
-                ->after('two_factor_secret')
-                ->nullable();
+        // two_factor_secret
+        if (! Schema::hasColumn('users', 'two_factor_secret')) {
+            Schema::table('users', function (Blueprint $table) {
+                if (Schema::hasColumn('users', 'mot_de_passe')) {
+                    $table->text('two_factor_secret')->nullable()->after('mot_de_passe');
+                } else {
+                    $table->text('two_factor_secret')->nullable();
+                }
+            });
+        }
 
-            $table->timestamp('two_factor_confirmed_at')
-                ->after('two_factor_recovery_codes')
-                ->nullable();
-        });
+        // two_factor_recovery_codes
+        if (! Schema::hasColumn('users', 'two_factor_recovery_codes')) {
+            Schema::table('users', function (Blueprint $table) {
+                if (Schema::hasColumn('users', 'two_factor_secret')) {
+                    $table->text('two_factor_recovery_codes')->nullable()->after('two_factor_secret');
+                } else {
+                    $table->text('two_factor_recovery_codes')->nullable();
+                }
+            });
+        }
+
+        // two_factor_confirmed_at
+        if (! Schema::hasColumn('users', 'two_factor_confirmed_at')) {
+            Schema::table('users', function (Blueprint $table) {
+                if (Schema::hasColumn('users', 'two_factor_recovery_codes')) {
+                    $table->timestamp('two_factor_confirmed_at')->nullable()->after('two_factor_recovery_codes');
+                } else {
+                    $table->timestamp('two_factor_confirmed_at')->nullable();
+                }
+            });
+        }
     }
 
     /**
@@ -31,12 +54,26 @@ return new class extends Migration
      */
     public function down(): void
     {
+        if (! Schema::hasTable('users')) {
+            return;
+        }
+
         Schema::table('users', function (Blueprint $table) {
-            $table->dropColumn([
-                'two_factor_secret',
-                'two_factor_recovery_codes',
-                'two_factor_confirmed_at',
-            ]);
+            $cols = [];
+
+            if (Schema::hasColumn('users', 'two_factor_confirmed_at')) {
+                $cols[] = 'two_factor_confirmed_at';
+            }
+            if (Schema::hasColumn('users', 'two_factor_recovery_codes')) {
+                $cols[] = 'two_factor_recovery_codes';
+            }
+            if (Schema::hasColumn('users', 'two_factor_secret')) {
+                $cols[] = 'two_factor_secret';
+            }
+
+            if (! empty($cols)) {
+                $table->dropColumn($cols);
+            }
         });
     }
 };

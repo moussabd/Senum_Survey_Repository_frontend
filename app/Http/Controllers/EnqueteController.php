@@ -8,6 +8,8 @@ use App\Models\Fournisseur;
 use App\Http\Requests\StoreEnqueteRequest;
 use App\Http\Requests\UpdateEnqueteSectionRequest;
 use App\Services\EnqueteService;
+use App\Services\HistoryService;
+use App\Services\StorageService;
 use App\Exports\EnqueteExport;
 use App\Events\EnqueteCreated;
 use App\Events\EnqueteSubmitted;
@@ -26,14 +28,17 @@ use PDF;
 class EnqueteController extends Controller
 {
     protected $enqueteService;
+    protected $historyService;
 
-    public function __construct(EnqueteService $enqueteService)
+    public function __construct(EnqueteService $enqueteService, HistoryService $historyService)
     {
         $this->enqueteService = $enqueteService;
+        $this->historyService = $historyService;
         $this->middleware('auth');
 
         $this->authorizeResource(Enquete::class, 'enquete', [
-            'except' => ['edit', 'update']
+            'except' => ['edit', 'update', 'submit', 'validateEnquete', 'rejeter', 'history'
+            , 'exportExcel', 'exportPDF', 'trash', 'restore', 'forceDestroy', 'stats']
         ]);
     }
 
@@ -44,8 +49,8 @@ class EnqueteController extends Controller
     {
         $user = Auth::user();
         // $enquetes = $this->enqueteService->getEnquetesForUser($user, $request->all());
-        $query = $user->isAdmin() ? Enquete::with(['agent', 'etablissement']) : 
-        Enquete::with('etablissement')->where('agent_id', $user->id);
+        $query = $user->isAdmin() ? Enquete::with(['agent', 'etablissement'])->distinct() : 
+        Enquete::with('etablissement')->where('agent_id', $user->id)->distinct();
 
         $query->latest();
         $enquetes = $query->when($request->filled('search'), function ($q) use ($request) {
@@ -74,7 +79,7 @@ class EnqueteController extends Controller
         ->withQueryString();
 
         $stats = $this->getDashboardStats($user);
-        $etablissements = $user->isAdmin() ? Etablissement::orderBy('nom')->pluck('nom', 'id') : collect();
+        $etablissements = $user->isAdmin() ? Etablissement::orderBy('nom')->get()->unique('nom')->pluck('nom', 'id') : collect();
         $statuts = Enquete::getStatutLabels();
         return view('enquetes.index', compact('enquetes', 'stats', 'etablissements', 'statuts'));
     }
@@ -87,7 +92,8 @@ class EnqueteController extends Controller
             return redirect()->route('enquetes.index')
                 ->with('warning', 'Aucun établissement disponible pour créer une nouvelle enquête.');
         }
-        return view('enquetes.create', compact('etablissements'));
+         $agent = Auth::user();
+        return view('enquetes.create', compact('etablissements', 'agent'));
     }
 
     public function store(StoreEnqueteRequest $request) {
@@ -116,8 +122,8 @@ class EnqueteController extends Controller
     }
 
     public function edit(Enquete $enquete) {
-        $this->authorize('update', Enquete::class);
-        if ($enquete->isValidated()) {
+        $this->authorize('update', $enquete);
+        if ($enquete->isValidated() || $enquete->isRejected()) {
             return redirect()->route('enquetes.show', $enquete)
                 ->with('warning', 'Vous ne pouvez pas modifier une enquête validée ou rejetée.');
         }
@@ -128,10 +134,10 @@ class EnqueteController extends Controller
         }
 
         $enquete->loadForEdit();
-
         $fournissseurs = Fournisseur::orderBy('nom')->get(['id', 'nom']);
-        $completion = $this->enqueteService->getStatistics($enquete)['completion'];
-        return view('enquetes.edit', compact('enquete', 'fournissseurs', 'completion'));
+        $statistics = $this->enqueteService->getStatistics($enquete);
+        echo $statistics['completion'];
+        return view('enquetes.edit', compact('enquete', 'fournissseurs', 'statistics'));
     }
 
     public function update(UpdateEnqueteSectionRequest $request, Enquete $enquete) {
@@ -142,8 +148,27 @@ class EnqueteController extends Controller
                 ->with('error', 'Cette enquête a déjà été validée et ne peut plus être modifiée.');
         }
 
+         if ($user->isAgent()) {
+        // L'agent ne peut modifier que ses propres enquêtes
+        if ($user->id !== $enquete->agent_id) {
+            abort(403, 'Vous ne pouvez pas modifier cette enquête.');
+        }
+        
+        // L'agent ne peut modifier que les enquêtes en brouillon ou rejetées
+        if (!$enquete->canBeSubmitted()) {
+            return back()
+                ->with('error', 'Vous ne pouvez pas modifier une enquête ' . 
+                       ($enquete->statut === 'en_cours' ? 'en cours de validation' : 'validée') . '.');
+        }
+
+      
+    }
+
+       if ($user->isAdmin()) {
+        abort(403, 'Les administrateurs ne peuvent pas modifier le contenu des enquêtes.');
+    }
         try {
-            $this->enqueteService->updateEnqueteSection($enquete, $request->validated('section'), $request);
+            $result = $this->enqueteService->updateSection($enquete, $request->validated('section'), $request);
             if ($result['success']) {
                 $message = 'Modifications enregistrées avec succès.';
 
@@ -166,6 +191,35 @@ class EnqueteController extends Controller
                 'trace' => $e->getTraceAsString()
            ]);
            return back()->with('error', 'Une erreur est survenue lors de la mise à jour de l\'enquête. Veuillez réessayer.');
+        }
+    }
+
+    public function deleteImage(Image $image, StorageService $storageService) {
+        $enquete = $image->enquete;
+        $this->authorize('update', $enquete);
+
+        if ($enquete->isValidated()) {
+            return back()
+                ->with('error', 'Cette enquête a déjà été validée ou rejetée et ne peut plus être modifiée.');
+        }
+
+        try {
+            $storageService->deleteFile($image->nom_fichier);
+            if ($image->thumbnail_path) {
+                $storageService->deleteFile($image->thumbnail_path);
+            }
+            $image->delete();
+            // $this->historyService->recordImageDeletion($enquete->id, Auth::id(), $image->id);
+            return back()->with('success', 'Image supprimée avec succès.');
+        } catch (\Exception $e) {
+            logger()->error('Erreur lors de la suppression de l\'image : ' , [
+                'image_id' => $image->id,
+                'enquete_id' => $enquete->id,
+                'user_id' => Auth::id(),
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+           ]);
+           return back()->with('error', 'Une erreur est survenue lors de la suppression de l\'image. Veuillez réessayer.');
         }
     }
 
@@ -202,7 +256,7 @@ class EnqueteController extends Controller
         }
     }  
 
-    public function validate (Request $request, Enquete $enquete) {
+    public function validateEnquete(Request $request, Enquete $enquete) {
         $this->authorize('validate', $enquete);
 
         if (!$enquete->canBeValidated()) {
@@ -214,6 +268,10 @@ class EnqueteController extends Controller
             $enquete->validate();
             $this->historyService->recordValidation($enquete->id, Auth::id());
             event(new EnqueteValidated($enquete, Auth::user(), $request->comment ?? null));
+
+            if($enquete->agent) {
+                $enquete->agent->notify(new EnqueteValidatedNotification($enquete, Auth::user(), $request->comment ?? null));
+            }
             return redirect()->route('enquetes.show', $enquete)
                 ->with('success', 'Enquête validée avec succès.');
         } catch (\Exception $e) {
@@ -232,6 +290,10 @@ class EnqueteController extends Controller
         $validated = $request->validate([
             'raison' => 'required|string|max:500'
         ]);
+
+        if (!Auth::user()->isAdmin()) {
+                abort(403, 'Seuls les administrateurs peuvent rejeter les enquêtes.');
+        }
         if (!$enquete->canBeRejected()) {
             return back()
                 ->with('error', 'Seules les enquêtes au statut "en_cours" ou "brouillon" peuvent être rejetées.');
@@ -348,49 +410,58 @@ class EnqueteController extends Controller
         return view('enquetes.trash', compact('enquetes'));
     }
 
-    public function stats(Request $request) {
-        $user = Auth::user();
-        $query = $user->isAdmin() ? Enquete::query() : Enquete::where('agent_id', $user->id);
-        $stats = [
-            'total' => $query->count(),
-            'brouillon' => $query->where('statut', 'brouillon')->count(),
-            'en_cours' => $query->where('statut', 'en_cours')->count(),
-            'valide' => $query->where('statut', 'valide')->count(),
-            'rejete' => $query->where('statut', 'rejete')->count(),
-            'supprimees' => Enquete::onlyTrashed()->where(function($q) use ($user) {
-                if (!$user->isAdmin()) {
-                    $q->where('agent_id', $user->id);
-                }
-            })->count(),
-            'completion_moyenne' => $this->enqueteService->calculateAverageCompletion($query)
-        ];
+   public function getDashboardStats($user)
+{
+    $baseQuery = $user->isAdmin()
+        ? Enquete::query()
+        : Enquete::where('agent_id', $user->id);
 
-        if($request->has('timeframe')) {
-            $timeframe = $request->timeframe;
-            $endDate = now(); 
-            switch($timeframe) {
-                case 'week':
-                    $startDate = now()->subWeek();
-                    break;
+    return [
+        'total' => (clone $baseQuery)->count(),
 
-                case 'month':
-                    $startDate = now()->subMonth();
-                    break;
+        'brouillon' => (clone $baseQuery)
+            ->where('statut', 'brouillon')
+            ->count(),
 
-                case 'quarter':
-                    $startDate = now()->subQuarter();
-                    break;
-                
-                default:
-                    $startDate = now()->subYear();
-                    break;
-            }
+        'en_cours' => (clone $baseQuery)
+            ->where('statut', 'en_cours')
+            ->count(),
 
-            $stats['evolution'] = $this->getStatsEvolution($query, $startDate, $endDate);
+        'valide' => (clone $baseQuery)
+            ->where('statut', 'valide')
+            ->count(),
+
+        'rejete' => (clone $baseQuery)
+            ->where('statut', 'rejete')
+            ->count(),
+
+        'supprimees' => Enquete::onlyTrashed()
+            ->when(!$user->isAdmin(), function ($q) use ($user) {
+                $q->where('agent_id', $user->id);
+            })
+            ->count(),
+
+        'completion_moyenne' => $this->calculateAverageCompletion(
+            clone $baseQuery
+        ),
+    ];
+}
+
+
+    private function calculateAverageCompletion($query) {
+        $enquetes = $query->get();
+        if ($enquetes->isEmpty()) {
+            return 0;
         }
-        if ($request->wantsJson()) {
-          return response()->json($stats);
+        $totalCompletion = 0;
+        $count = 0;
+
+        foreach ($enquetes as $enquete) {
+            $stats = $this->enqueteService->getStatistics($enquete);
+            $totalCompletion += $stats['completion'];
+            $count++;
         }
-        return $stats;
+
+        return  $count > 0? round($totalCompletion / $count) :   0;
     }
 }

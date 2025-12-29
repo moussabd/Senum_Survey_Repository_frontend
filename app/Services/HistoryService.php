@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\HistoriqueModification;
+use App\Models\Enquete;
 use Illuminate\Support\Facades\Auth;
 
 class HistoryService
@@ -138,6 +139,8 @@ class HistoryService
                 return [
                     'id' => $history->id,
                     'date' => $history->date_modification->format('d/m/Y H:i'),
+                    'time' => $history->date_modification->format('H:i'), // Ajouté
+                    'date_full' => $history->date_modification->format('d/m/Y'), // Optionnel
                     'user' => $history->utilisateur->full_name ?? $history->utilisateur->email,
                     'action' => $this->getActionLabel($modifications['action'] ?? ''),
                     'details' => $modifications['details'] ?? '',

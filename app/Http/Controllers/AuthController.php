@@ -82,6 +82,24 @@ class AuthController extends Controller
         return view('auth.login');
     }
 
+    public function login(Request $request)
+{
+    $credentials = $request->validate([
+        'email' => ['required', 'email'],
+        'password' => ['required'],
+    ]);
+
+    if (Auth::attempt($credentials, $request->filled('remember'))) {
+        $request->session()->regenerate();
+
+        return $this->redirectToDashboard();
+    }
+
+    return back()->withErrors([
+        'email' => 'Les identifiants fournis ne correspondent pas à nos enregistrements.',
+    ])->onlyInput('email');
+}
+
     /**
      * Afficher le formulaire d'inscription
      */
@@ -146,10 +164,10 @@ class AuthController extends Controller
         $user = Auth::user();
 
         if ($user->isAdmin()) {
-            return redirect()->route('admin.dashboard');
+            return redirect()->route('enquetes.index');
         }
 
-        return redirect()->route('agent.dashboard');
+        return redirect()->route('enquetes.index');
     }
 
     /**

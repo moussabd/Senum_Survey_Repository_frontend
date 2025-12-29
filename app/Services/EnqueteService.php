@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Enquete;
+use App\Models\Etablissement;
 use App\Models\InformationsGenerales;
 use App\Models\Connectivite;
 use App\Models\CaracteristiquesBatiment;
@@ -841,6 +842,31 @@ private function updateCablage(Enquete $enquete, Request $request): array
     {
         return !$enquete->trashed();
     }
+
+   public function getAvailableEtablissementsForUser(User $user)
+{
+    // Admin : tous les établissements
+    if ($user->isAdmin()) {
+        return Etablissement::orderBy('nom')->get();
+    }
+
+    // Agent
+    return Etablissement::where(function ($query) use ($user) {
+
+        // 1️⃣ Établissements sans aucune enquête
+        $query->whereDoesntHave('enquetes')
+
+        // 2️⃣ OU établissements avec une enquête de l’agent non finalisée
+        ->orWhereHas('enquetes', function ($q) use ($user) {
+            $q->where('agent_id', $user->id)
+              ->whereNotIn('statut', ['valide', 'rejete']);
+        });
+
+    })
+    ->orderBy('nom')
+    ->get();
+}
+
 
     public function getStatistics(Enquete $enquete): array
     {

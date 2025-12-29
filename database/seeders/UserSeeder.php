@@ -33,7 +33,10 @@ class UserSeeder extends Seeder
         ];
 
         foreach ($admins as $admin) {
-            User::create($admin);
+            User::updateOrCreate(
+                ['email' => $admin['email']], // critère unique
+                $admin                        // données à insérer ou mettre à jour
+            );
         }
 
         // Créer les agents
@@ -91,7 +94,10 @@ class UserSeeder extends Seeder
         ];
 
         foreach ($agents as $agent) {
-            User::create($agent);
+            User::updateOrCreate(
+                ['email' => $agent['email']],
+                $agent
+            );
         }
 
         // Créer 5 agents supplémentaires avec factory
