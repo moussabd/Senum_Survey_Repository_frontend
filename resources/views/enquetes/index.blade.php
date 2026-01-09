@@ -34,7 +34,345 @@
             --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
-        /* Ajout de styles pour les informations utilisateur */
+        .visualization-section {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 32px;
+            box-shadow: var(--card-shadow);
+            margin-bottom: 40px;
+            border: 1px solid var(--border-color);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .visualization-section::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent-color), var(--primary-color));
+            z-index: 1;
+        }
+
+        .visualization-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 32px;
+            position: relative;
+            padding-bottom: 16px;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+         .visualization-header::after {
+            content: "";
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 80px;
+            height: 2px;
+            background: linear-gradient(90deg, var(--primary-color), transparent);
+        }
+
+        .visualization-title {
+            color: var(--header-bg);
+            font-size: 1.5rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .visualization-title i {
+            color: var(--primary-color);
+            font-size: 1.3em;
+            background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .visualization-controls {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+        }
+
+        .chart-period-select {
+            padding: 10px 20px;
+            border: 2px solid var(--border-color);
+            border-radius: var(--border-radius);
+            font-size: 0.9rem;
+            background-color: white;
+            transition: var(--transition);
+            font-family: 'Inter', sans-serif;
+            font-weight: 500;
+            color: var(--text-color);
+            min-width: 180px;
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 16px center;
+            background-size: 16px;
+            padding-right: 48px;
+        }
+
+        .chart-period-select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .chart-period-select:hover {
+            border-color: var(--primary-light);
+        }
+
+        .chart-container-main {
+            position: relative;
+            width: 100%;
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            border-radius: var(--border-radius);
+            padding: 30px;
+            border: 1px solid var(--border-color);
+            height: 420px;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.02);
+        }
+
+        .chart-canvas-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background: white;
+            border-radius: calc(var(--border-radius) - 8px);
+            padding: 20px;
+            border: 1px solid rgba(226, 232, 240, 0.5);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+
+        .chart-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-top: 30px;
+            padding: 24px;
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            border-radius: var(--border-radius);
+            border: 1px solid var(--border-color);
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 16px;
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            border: 1px solid rgba(226, 232, 240, 0.5);
+            transition: var(--transition);
+        }
+
+        .legend-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            border-color: var(--primary-light);
+        }
+
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
+            flex-shrink: 0;
+            border: 2px solid white;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .legend-text {
+            font-size: 0.9rem;
+            color: var(--text-color);
+            font-weight: 500;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .legend-value {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-left: 4px;
+        }
+
+        .stats-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 24px;
+            margin-top: 40px;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 28px 20px;
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            border-radius: var(--border-radius);
+            box-shadow: var(--card-shadow);
+            border-top: 4px solid var(--primary-color);
+            transition: var(--transition);
+            position: relative;
+           
+        }
+
+        .stat-item::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(37, 99, 235, 0.05), transparent);
+            opacity: 0;
+            transition: var(--transition);
+        }
+
+        .stat-item:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--card-shadow-hover);
+        }
+
+        .stat-item:hover::before {
+            opacity: 1;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: var(--text-light);
+            margin-bottom: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .stat-value {
+            font-size: 2.4rem;
+            font-weight: 800;
+            color: var(--primary-color);
+            margin-bottom: 8px;
+            font-family: 'Inter', sans-serif;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .stat-description {
+            font-size: 0.85rem;
+            color: var(--text-light);
+            font-weight: 500;
+        }
+
+        /* Bouton d'export */
+        .chart-export-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            background: white;
+            border: 2px solid var(--border-color);
+            border-radius: var(--border-radius);
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            color: var(--text-color);
+            cursor: pointer;
+            transition: var(--transition);
+            font-size: 0.9rem;
+        }
+
+        .chart-export-btn:hover {
+            background: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+        }
+
+        .chart-export-btn i {
+            font-size: 0.9em;
+        }
+
+        /* Responsive pour les graphiques */
+        @media (max-width: 768px) {
+            .visualization-section {
+                padding: 24px;
+            }
+            
+            .visualization-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 20px;
+            }
+            
+            .visualization-controls {
+                width: 100%;
+                justify-content: space-between;
+            }
+            
+            .chart-container-main {
+                height: 350px;
+                padding: 20px;
+            }
+            
+            .chart-canvas-wrapper {
+                padding: 15px;
+            }
+            
+            .chart-legend {
+                gap: 12px;
+                padding: 20px;
+            }
+            
+            .legend-item {
+                padding: 8px 12px;
+            }
+            
+            .stats-summary {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 16px;
+            }
+            
+            .stat-value {
+                font-size: 2rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .visualization-section {
+                padding: 20px;
+            }
+            
+            .chart-container-main {
+                height: 300px;
+                padding: 15px;
+            }
+            
+            .chart-canvas-wrapper {
+                padding: 10px;
+            }
+            
+            .stats-summary {
+                grid-template-columns: 1fr;
+            }
+            
+            .chart-period-select {
+                min-width: 100%;
+            }
+            
+            .visualization-controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+
+        /* Styles pour le panneau utilisateur */
         .user-info-panel {
             background: rgba(255, 255, 255, 0.1);
             backdrop-filter: blur(20px);
@@ -44,7 +382,284 @@
             min-width: 250px;
             box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
             position: relative;
-            overflow: hidden;
+        }
+
+        /* Dropdown dans le header */
+        .header-content {
+            position: relative;
+        }
+
+        .header-content .user-dropdown {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 1000;
+        }
+
+        .header-content .dropdown-toggle {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            font-size: 1rem;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 50%;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+            backdrop-filter: blur(10px);
+        }
+
+        .header-content .dropdown-toggle:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.3);
+            transform: translateY(-50%) scale(1.05);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .header-content .user-dropdown .dropdown-menu {
+            position: absolute;
+            top: calc(100% + 8px);
+            right: 0;
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1), 0 2px 10px rgba(0, 0, 0, 0.05);
+            min-width: 240px;
+            z-index: 1000;
+            display: none;
+            opacity: 0;
+            transform: translateY(-10px);
+            transition: opacity 0.2s ease, transform 0.2s ease;
+            border: 1px solid var(--border-color);
+        }
+
+        .header-content .user-dropdown .dropdown-menu.show {
+            display: block;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .header-content .user-dropdown .dropdown-menu::before {
+            content: "";
+            position: absolute;
+            top: -6px;
+            right: 16px;
+            width: 12px;
+            height: 12px;
+            background: white;
+            transform: rotate(45deg);
+            border-top: 1px solid var(--border-color);
+            border-left: 1px solid var(--border-color);
+            z-index: 1;
+        }
+
+        /* Styles communs pour le dropdown */
+        .user-dropdown .dropdown-header {
+            padding: 16px;
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .user-dropdown .dropdown-header .user-avatar-sm {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-color), var(--primary-color));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            color: white;
+            font-weight: 600;
+            flex-shrink: 0;
+            border: 2px solid white;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .user-dropdown .dropdown-header .user-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .user-dropdown .dropdown-header .user-name {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--text-color);
+            margin-bottom: 2px;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        .user-dropdown .dropdown-header .user-email {
+            font-size: 0.8rem;
+            color: var(--text-light);
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        .user-dropdown .dropdown-divider {
+            height: 1px;
+            background: var(--border-color);
+            margin: 4px 0;
+        }
+
+        .user-dropdown .dropdown-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            color: var(--text-color);
+            text-decoration: none;
+            transition: var(--transition);
+            position: relative;
+        }
+
+        .user-dropdown .dropdown-item::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(37, 99, 235, 0.05), transparent);
+            opacity: 0;
+            transition: opacity 0.2s ease;
+            z-index: 0;
+        }
+
+        .user-dropdown .dropdown-item:hover::before {
+            opacity: 1;
+        }
+
+        .user-dropdown .dropdown-item:hover {
+            color: var(--primary-color);
+            background: #f8fafc;
+        }
+
+        .user-dropdown .dropdown-item i {
+            width: 18px;
+            text-align: center;
+            font-size: 0.95rem;
+            color: var(--text-light);
+            z-index: 1;
+        }
+
+        .user-dropdown .dropdown-item:hover i {
+            color: var(--primary-color);
+        }
+
+        .user-dropdown .dropdown-item span {
+            flex: 1;
+            font-size: 0.9rem;
+            font-weight: 500;
+            z-index: 1;
+        }
+
+        .user-dropdown .dropdown-item.admin-only {
+            position: relative;
+        }
+
+        .user-dropdown .dropdown-item.admin-only::after {
+            content: "ADMIN";
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: linear-gradient(135deg, var(--danger-color), #dc2626);
+            color: white;
+            font-size: 0.6rem;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 10px;
+            letter-spacing: 0.5px;
+        }
+
+        .user-dropdown .dropdown-item.logout {
+            color: var(--danger-color);
+            border-top: 1px solid var(--border-color);
+            margin-top: 4px;
+            background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+        }
+
+        .user-dropdown .dropdown-item.logout:hover {
+            background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+            color: #dc2626;
+        }
+
+        .user-dropdown .dropdown-item.logout i {
+            color: var(--danger-color);
+        }
+
+        .user-dropdown .dropdown-item.logout:hover i {
+            color: #dc2626;
+        }
+
+        /* Animation pour les éléments du dropdown */
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .user-dropdown .dropdown-item {
+            animation: slideInRight 0.3s ease forwards;
+            opacity: 0;
+        }
+
+        .user-dropdown .dropdown-item:nth-child(1) { animation-delay: 0.05s; }
+        .user-dropdown .dropdown-item:nth-child(2) { animation-delay: 0.1s; }
+        .user-dropdown .dropdown-item:nth-child(3) { animation-delay: 0.15s; }
+        .user-dropdown .dropdown-item:nth-child(4) { animation-delay: 0.2s; }
+        .user-dropdown .dropdown-item:nth-child(5) { animation-delay: 0.25s; }
+        .user-dropdown .dropdown-item.logout { animation-delay: 0.3s; }
+
+        /* Version responsive */
+        @media (max-width: 768px) {
+            .header-content .user-dropdown {
+                position: static;
+                transform: none;
+                margin-left: auto;
+            }
+            
+            .header-content .dropdown-toggle {
+                position: static;
+                transform: none;
+            }
+            
+            .header-content .user-dropdown .dropdown-menu {
+                position: fixed;
+                top: auto;
+                right: 16px;
+                left: 16px;
+                bottom: 16px;
+                min-width: auto;
+                max-height: 70vh;
+                /* overflow-y: auto; */
+            }
+            
+            .header-content .user-dropdown .dropdown-menu::before {
+                display: none;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header-content .user-dropdown .dropdown-menu {
+                right: 8px;
+                left: 8px;
+                bottom: 8px;
+            }
         }
 
         .user-info-panel::before {
@@ -91,7 +706,7 @@
             color: white;
             margin-bottom: 4px;
             white-space: nowrap;
-            overflow: hidden;
+            /* overflow: visible; */
             text-overflow: ellipsis;
         }
 
@@ -133,7 +748,7 @@
 
         .meta-text {
             white-space: nowrap;
-            overflow: hidden;
+            /* overflow: hidden; */
             text-overflow: ellipsis;
         }
 
@@ -357,7 +972,7 @@
             color: white;
             box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
             position: relative;
-            overflow: hidden;
+            /* overflow: hidden; */
         }
 
         .main-header::before {
@@ -386,6 +1001,7 @@
             flex-wrap: wrap;
             gap: 20px;
             padding: 0 24px;
+            position: relative;
         }
 
         .header-brand {
@@ -454,7 +1070,6 @@
             color: white;
             margin-bottom: 40px;
             position: relative;
-            overflow: hidden;
             box-shadow: var(--card-shadow-hover);
         }
 
@@ -1172,6 +1787,12 @@
         $isAdmin = $user->isAdmin();
         $isAgent = $user->isAgent();
         $userInitials = strtoupper(substr($user->prenom, 0, 1) . substr($user->nom, 0, 1));
+
+        $statsByUser = $stats['by_user'] ?? [];
+        $monthlyStats = $stats['monthly'] ?? [];
+        $completionStats = $stats['completion'] ?? [];
+        $topUsers = $stats['top_users'] ?? [];
+         $validationRate = $stats['total'] > 0 ? round(($stats['valide'] / $stats['total']) * 100) : 0;
     @endphp
 
     <div class="breadcrumb">
@@ -1201,6 +1822,50 @@
                     </p>
                 </div>
             </div>
+            
+            <!-- Dropdown déplacé en dehors du user-info-panel -->
+            <div class="user-dropdown">
+                <button class="dropdown-toggle" onclick="toggleUserDropdown(this)">
+                    <i class="fas fa-ellipsis-v"></i>
+                </button>
+                <div class="dropdown-menu">
+                    <div class="dropdown-header">
+                        <div class="user-avatar-sm">
+                            {{ $userInitials }}
+                        </div>
+                        <div class="user-info">
+                            <div class="user-name">{{ $user->prenom }} {{ $user->nom }}</div>
+                            <div class="user-email">{{ $user->email }}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="dropdown-divider"></div>
+                    
+                    <a href="{{ route('admin.users.show', $user) }}" class="dropdown-item">
+                        <i class="fas fa-user-circle"></i>
+                        <span>Mon profil</span>
+                    </a>
+                    
+                    @if($isAdmin)
+                    <a href="{{ route('admin.users.index') }}" class="dropdown-item admin-only">
+                        <i class="fas fa-users-cog"></i>
+                        <span>Gérer les utilisateurs</span>
+                    </a>
+                    
+                    <a href="{{ route('admin.users.create') }}" class="dropdown-item admin-only">
+                        <i class="fas fa-user-plus"></i>
+                        <span>Créer un utilisateur</span>
+                    </a>
+                    @endif
+                    
+                    <a href="{{ route('logout') }}" class="dropdown-item logout"
+                    onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
+                        <i class="fas fa-sign-out-alt"></i>
+                        <span>Déconnexion</span>
+                    </a>
+                </div>
+            </div>
+            
             <div class="user-info-panel">
                 <div class="user-info-header">
                     <div class="user-avatar">
@@ -1214,17 +1879,20 @@
                         </div>
                     </div>
                 </div>
+                
                 <div class="user-meta">
                     <div class="meta-item">
                         <i class="fas fa-envelope"></i>
                         <div class="meta-text">{{ $user->email }}</div>
                     </div>
+                    
                     @if($user->telephone)
                     <div class="meta-item">
                         <i class="fas fa-phone"></i>
                         <div class="meta-text">{{ $user->telephone }}</div>
                     </div>
                     @endif
+                    
                     @if($isAgent && $user->matricule)
                     <div class="meta-item">
                         <i class="fas fa-id-card"></i>
@@ -1235,6 +1903,11 @@
             </div>
         </div>
     </header>
+
+    <!-- Formulaire de déconnexion caché -->
+    <form id="logout-form" action="{{ route('logout') }}" method="POST" style="display: none;">
+        @csrf
+    </form>
 
     <main class="main-content">
         <div class="dashboard-container dashboard-page">
@@ -1477,6 +2150,64 @@
                     @endif
                 </div>
             </section>
+
+           <!-- NOUVELLE SECTION: Visualisation Statistique simplifiée -->
+            @if($isAdmin)
+            <section class="visualization-section fade-in">
+                <div class="visualization-header">
+                    <h2 class="visualization-title">
+                        <i class="fas fa-chart-network"></i> Statistiques des Enquêtes
+                    </h2>
+                    <div class="visualization-controls">
+                        <select class="chart-period-select" id="chartType">
+                            <option value="status">Par Statut</option>
+                            <option value="monthly">Évolution Mensuelle</option>
+                            <option value="agents">Par Agent</option>
+                        </select>
+                        <button class="chart-export-btn" onclick="exportChart()">
+                            <i class="fas fa-download"></i> Exporter
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Conteneur principal du graphique -->
+                <div class="chart-container-main">
+                    <div class="chart-canvas-wrapper">
+                        <canvas id="mainChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Légende améliorée -->
+                <div class="chart-legend" id="chartLegend">
+                    <!-- La légende sera générée dynamiquement -->
+                </div>
+
+                <!-- Résumé statistique amélioré -->
+                <div class="stats-summary">
+                    <div class="stat-item">
+                        <div class="stat-label">Enquêtes Total</div>
+                        <div class="stat-value">{{ $stats['total'] }}</div>
+                        <div class="stat-description">Toutes catégories</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Taux de Validation</div>
+                        <div class="stat-value">{{ $validationRate }}%</div>
+                        <div class="stat-description">Enquêtes validées</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">En Attente</div>
+                        <div class="stat-value">{{ $stats['en_cours'] }}</div>
+                        <div class="stat-description">En cours de traitement</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">À Corriger</div>
+                        <div class="stat-value">{{ $stats['rejete'] }}</div>
+                        <div class="stat-description">Rejetées / À modifier</div>
+                    </div>
+                </div>
+            </section>
+            @endif
+            
 
             <!-- Section des enquêtes -->
             <section class="surveys-section fade-in">
@@ -1738,8 +2469,349 @@
         </div>
     </main>
 
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <script>
-        // Fonction pour afficher/masquer les filtres
+        const chartData = {
+            status: {
+                labels: {!! json_encode($chartData['status']['labels']) !!},
+                data: {!! json_encode($chartData['status']['data']) !!},
+                colors: [
+                    'rgba(16, 185, 129, 0.9)',
+                    'rgba(59, 130, 246, 0.9)',
+                    'rgba(245, 158, 11, 0.9)',
+                    'rgba(239, 68, 68, 0.9)'
+                ],
+                borderColors: [
+                    'rgba(16, 185, 129, 1)',
+                    'rgba(59, 130, 246, 1)',
+                    'rgba(245, 158, 11, 1)',
+                    'rgba(239, 68, 68, 1)'
+                ]
+            },
+
+            monthly: {
+                labels: {!! json_encode($chartData['monthly']['labels']) !!},
+                data: {!! json_encode($chartData['monthly']['data']) !!},
+                colors: 'rgba(37, 99, 235, 0.8)',
+                borderColors: 'rgba(37, 99, 235, 1)'
+            },
+
+            agents: {
+                labels: {!! json_encode($chartData['agents']['labels']) !!},
+                data: {!! json_encode($chartData['agents']['data']) !!},
+                colors: [
+                    'rgba(139, 92, 246, 0.9)',    // Violet
+                'rgba(6, 182, 212, 0.9)',     // Cyan
+                'rgba(16, 185, 129, 0.9)',    // Vert
+                'rgba(245, 158, 11, 0.9)',    // Orange
+                'rgba(239, 68, 68, 0.9)',     // Rouge
+                'rgba(168, 85, 247, 0.9)',    // Violet clair
+                'rgba(14, 165, 233, 0.9)',    // Bleu clair
+                'rgba(34, 197, 94, 0.9)',     // Vert clair
+                'rgba(249, 115, 22, 0.9)',    // Orange clair
+                'rgba(244, 63, 94, 0.9)'
+                ]
+            }
+        };
+
+
+        let mainChart = null;
+
+        Chart.defaults.font.family = "'Inter', sans-serif";
+        Chart.defaults.color = 'var(--chart-text)';
+        Chart.defaults.borderColor = 'var(--chart-grid)';
+
+
+        function initChart(type= "status") {
+            const ctx = document.getElementById('mainChart').getContext('2d');
+
+            if(mainChart) {
+                mainChart.destroy()
+            }
+
+            const data = chartData[type];
+
+            const options = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(30, 41, 59, 0.95)',
+                        titleColor: 'white',
+                        bodyColor: 'white',
+                        borderColor: 'var(--primary-color)',
+                        borderWidth: 1,
+                        cornerRadius: 8,
+                        padding: 12,
+                        displayColors: true,
+                        callbacks: {
+                            label: function(context) {
+                                let label = context.dataset.label || '';
+                                if (label) {
+                                    label += ': ';
+                                }
+                                label += context.parsed.y || context.raw;
+                                return label;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color:'rgba(226, 232, 240, 0.5)',
+                            drawBorder: false
+                        },
+                        ticks: {
+                            color: 'var(--chart-text)',
+                            font: {
+                                size: 12,
+                                weight: 500
+                            },
+                            padding: 10,
+                            stepSize: 1
+                        },
+                        title: {
+                            display: true,
+                            text: getYAxisLabel(type),
+                            color: 'var(--text-color)',
+                            font: {
+                                size: 13,
+                                weight: 600
+                            },
+                            padding: { top: 10, bottom: 20 }
+                        }
+                    },
+                    x: {
+                         grid: {
+                            display: false
+                        },
+                        ticks: {
+                            color: 'var(--chart-text)',
+                            font: {
+                                size: 12,
+                                weight: 500
+                            },
+                            padding: 10
+                        },
+                        title: {
+                            display: true,
+                            text: getXAxisLabel(type),
+                            color: 'var(--text-color)',
+                            font: {
+                                size: 13,
+                                weight: 600
+                            },
+                            padding: { top: 20, bottom: 10 }
+                        }
+                    }
+                },
+                animation: {
+                    duration: 1000,
+                    easing: 'easeOutQuart'
+                },
+                elements: {
+                    bar: {
+                        borderRadius: 6,
+                        borderSkipped: false,
+                    }
+                }
+            }
+
+           let config = {
+                type: 'bar',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        label: getChartLabel(type),
+                        data: data.data,
+                        backgroundColor: Array.isArray(data.colors) ? data.colors : data.colors,
+                        borderColor: Array.isArray(data.borderColors) ? data.borderColors : data.borderColors,
+                        borderWidth: 2,
+                        hoverBackgroundColor: Array.isArray(data.colors) 
+                            ? data.colors.map(color => color.replace('0.9', '1'))
+                            : data.colors.replace('0.9', '1'),
+                        hoverBorderWidth: 3
+                    }]
+                },
+                options: options
+            };
+             
+                if (type === 'monthly') {
+                            config.type = 'line';
+                            config.data.datasets[0].fill = true;
+                            config.data.datasets[0].tension = 0.4;
+                            config.data.datasets[0].borderWidth = 3;
+                            config.data.datasets[0].pointBackgroundColor = 'white';
+                            config.data.datasets[0].pointBorderColor = data.borderColors;
+                            config.data.datasets[0].pointBorderWidth = 2;
+                            config.data.datasets[0].pointRadius = 4;
+                            config.data.datasets[0].pointHoverRadius = 6;
+                            config.data.datasets[0].backgroundColor = 'rgba(37, 99, 235, 0.1)';
+
+                            const gradient = ctx.createLinearGradient(0,0,0,400);
+                            gradient.addColorStop(0, 'rgba(37, 99, 235, 0.3)');
+                            gradient.addColorStop(1, 'rgba(37, 99, 235, 0.05)');
+                            config.data.datasets[0].backgroundColor = gradient;
+                                        
+                }
+
+            mainChart = new Chart(ctx, config);
+            updateLegend(type, data);
+        }
+
+        function getChartLabel(type) {
+             const labels = {
+                'status': 'Nombre d\'enquêtes',
+                'monthly': 'Enquêtes créées',
+                'agents': 'Enquêtes par agent'
+            };
+            return labels[type] || 'Données';
+        }
+       
+
+        function getYAxisLabel(type) {
+            return type === 'monthly' ? 'Nombre d\'enquêtes' : 'Nombre';
+        }
+
+        function getXAxisLabel(type) {
+            const labels = {
+                'status': 'Statut de l\'enquête',
+                'monthly': 'Mois',
+                'agents': 'Agents'
+            }
+
+            return labels[type] || 'Catégories';
+        }
+
+
+        function updateLegend(type, data) {
+                const legendContainer = document.getElementById('chartLegend');
+                legendContainer.innerHTML = '';
+                
+               data.labels.forEach((label, index)  => {
+                    const legendItem = document.createElement('div');
+                    legendItem.className = 'legend-item';
+                    
+                    const colorBox = document.createElement('div');
+                    colorBox.className = 'legend-color';
+                    colorBox.style.backgroundColor = Array.isArray(data.colors) ? data.colors[index] : data.colors;
+                    colorBox.style.borderColor = Array.isArray(data.colors) ? data.colors[index].replace('0.9', '1') : data.colors.replace('0.9', '1');
+
+                    const textContainer = document.createElement('div');
+                    textContainer.style.display = 'flex';
+                    textContainer.style.alignItems = 'baseline';
+                    textContainer.style.gap = '6px';
+
+                     const labelText = document.createElement('span');
+                labelText.className = 'legend-text';
+                labelText.textContent = label;
+
+                const valueText = document.createElement('span');
+                valueText.className = 'legend-value';
+                valueText.textContent = data.data[index];
+
+                textContainer.appendChild(labelText);
+                textContainer.appendChild(valueText);
+
+                 legendItem.appendChild(colorBox);
+                legendItem.appendChild(textContainer);
+                legendContainer.appendChild(legendItem);
+
+                // Animation d'entrée
+                legendItem.style.opacity = '0';
+                legendItem.style.transform = 'translateY(10px)';
+                setTimeout(() => {
+                    legendItem.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+                    legendItem.style.opacity = '1';
+                    legendItem.style.transform = 'translateY(0)';
+                }, index * 100);
+
+               })
+        }
+
+        // Initialisation des graphiques
+        document.addEventListener('DOMContentLoaded', function() {
+            initChart('status');
+
+            document.getElementById('chartType').addEventListener('change', function() {
+                const chartWrapper = document.querySelector('.chart-canvas-wrapper');
+                chartWrapper.style.opacity = '0.5';
+                chartWrapper.style.transform = 'scale(0.98)';
+
+                setTimeout(() => {
+                    initChart(this.value);
+                    chartWrapper.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+                    chartWrapper.style.opacity = '1';
+                    chartWrapper.style.transform = 'scale(1)';
+                }, 150);
+            });
+
+            document.addEventListener('mouseover', function(e) {
+                 if (e.target.closest('.legend-item')) {
+                    const legendItem = e.target.closest('.legend-item');
+                    const index = Array.from(legendItem.parentNode.children).indexOf(legendItem);
+                    
+                    if (mainChart && index >= 0) {
+                        // Highlight la barre correspondante
+                        mainChart.setActiveElements([{ datasetIndex: 0, index: index }]);
+                        mainChart.update();
+                    }
+                }
+            })
+        });
+
+        function exportChart() {
+            const link = document.createElement('a');
+            link.download = `statistiques-senum-${new Date().toISOString().split('T')[0]}.png`;
+            link.href = document.getElementById('mainChart').toDataURL('image/png');
+            link.click();
+
+            const btn = document.querySelector('.chart-export-btn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-check"></i> Exporté!';
+            btn.style.background = 'var(--success-color)';
+            btn.style.borderColor = 'var(--success-color)';
+            btn.style.color = 'white';
+
+            setTimeout(() => {
+                btn.innerHTML = originalText;
+                btn.style.background = '';
+                btn.style.borderColor = '';
+                btn.style.color = '';
+            }, 2000);
+        }
+
+        // Fonction pour gérer l'affichage du dropdown utilisateur
+        function toggleUserDropdown(element) {
+            event.stopPropagation();
+            const dropdown = element.closest('.user-dropdown');
+            const menu = dropdown.querySelector('.dropdown-menu');
+            
+            // Fermer tous les autres dropdowns
+            document.querySelectorAll('.dropdown-menu').forEach(otherMenu => {
+                if (otherMenu !== menu) {
+                    otherMenu.classList.remove('show');
+                }
+            });
+            
+            // Basculer l'affichage du menu courant
+            menu.classList.toggle('show');
+        }
+
+        // Fermer les dropdowns en cliquant ailleurs
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.user-dropdown')) {
+                document.querySelectorAll('.dropdown-menu').forEach(menu => {
+                    menu.classList.remove('show');
+                });
+            }
+        });
+
         function toggleFilters() {
             const filtersBar = document.getElementById('filtersBar');
             if (filtersBar.style.display === 'none' || filtersBar.style.display === '') {
@@ -1807,7 +2879,6 @@
             }
         });
 
-        // Exposer la fonction toggleFilters globalement
         window.toggleFilters = toggleFilters;
     </script>
 </body>

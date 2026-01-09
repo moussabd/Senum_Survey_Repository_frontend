@@ -79,9 +79,10 @@ class EnqueteController extends Controller
         ->withQueryString();
 
         $stats = $this->getDashboardStats($user);
+        $chartData = $this->getChartData($user);
         $etablissements = $user->isAdmin() ? Etablissement::orderBy('nom')->get()->unique('nom')->pluck('nom', 'id') : collect();
         $statuts = Enquete::getStatutLabels();
-        return view('enquetes.index', compact('enquetes', 'stats', 'etablissements', 'statuts'));
+        return view('enquetes.index', compact('enquetes', 'stats', 'chartData', 'etablissements', 'statuts'));
     }
 
     public function create() {
@@ -444,6 +445,79 @@ class EnqueteController extends Controller
         'completion_moyenne' => $this->calculateAverageCompletion(
             clone $baseQuery
         ),
+    ];
+}
+
+
+   private function getChartData($user)
+{
+    $query = $user->isAdmin()
+        ? Enquete::query()
+        : Enquete::where('agent_id', $user->id);
+
+    // 1️⃣ Statuts
+    $rawStatus = [
+        'brouillon' => (clone $query)->where('statut', 'brouillon')->count(),
+        'en_cours'  => (clone $query)->where('statut', 'en_cours')->count(),
+        'valide'    => (clone $query)->where('statut', 'valide')->count(),
+        'rejete'    => (clone $query)->where('statut', 'rejete')->count(),
+    ];
+
+    // 2️⃣ Mensuel (6 derniers mois)
+    $monthlyRaw = (clone $query)
+        ->where('date_creation', '>=', now()->subMonths(5)->startOfMonth())
+        ->selectRaw('COUNT(*) as total, MONTH(date_creation) as month, YEAR(date_creation) as year')
+        ->groupBy('year', 'month')
+        ->orderBy('year')
+        ->orderBy('month')
+        ->get();
+
+    $monthlyData = [];
+    for ($i = 5; $i >= 0; $i--) {
+        $date = now()->subMonths($i);
+        $label = $date->locale('fr')->monthName . ' ' . $date->year;
+        $monthlyData[$label] = 0;
+    }
+
+    foreach ($monthlyRaw as $row) {
+        $date = now()->setDate($row->year, $row->month, 1);
+        $label = $date->locale('fr')->monthName . ' ' . $row->year;
+        $monthlyData[$label] = $row->total;
+    }
+
+    // 3️⃣ Par agent (admin)
+    $agentData = [];
+
+    if ($user->isAdmin()) {
+        $agentData = Enquete::selectRaw('agent_id, COUNT(*) as total')
+            ->groupBy('agent_id')
+            ->with('agent')
+            ->get()
+            ->filter(fn ($row) => $row->agent)
+            ->mapWithKeys(fn ($row) => [
+                $row->agent->nom . ' ' . $row->agent->prenom => $row->total
+            ])
+            ->toArray();
+    }
+
+    return [
+        'status' => [
+            'labels' => ['Validées', 'En cours', 'Brouillons', 'Rejetées'],
+            'data'   => [
+                $rawStatus['valide'],
+                $rawStatus['en_cours'],
+                $rawStatus['brouillon'],
+                $rawStatus['rejete'],
+            ],
+        ],
+        'monthly' => [
+            'labels' => array_keys($monthlyData),
+            'data'   => array_values($monthlyData),
+        ],
+        'agents' => [
+            'labels' => array_keys($agentData),
+            'data'   => array_values($agentData),
+        ],
     ];
 }
 

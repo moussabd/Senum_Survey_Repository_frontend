@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\EnqueteController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\UserController;
 
 
 /*
@@ -32,6 +33,59 @@ Route::middleware(['auth'])->group(function () {
     
     // Dashboard
     // Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    
+    Route::prefix('admin')
+    ->name('admin.')
+    ->middleware(['auth', 'role:admin'])
+    ->group(function () {
+
+    /* ============================
+     |  USERS – CRUD PRINCIPAL
+     |============================ */
+    Route::resource('users', UserController::class)
+        ->except(['show']);
+
+    // Show utilisateur (séparé volontairement)
+    Route::get('users/{user}', [UserController::class, 'show'])
+        ->name('users.show');
+
+    /* ============================
+     |  ACTIONS UTILISATEUR
+     |============================ */
+    Route::post('users/{user}/reset-password', [UserController::class, 'resetPassword'])
+        ->name('users.reset-password');
+
+    Route::post('users/{user}/update-status', [UserController::class, 'updateStatus'])
+        ->name('users.update-status');
+
+    Route::post('users/bulk-actions', [UserController::class, 'bulkActions'])
+        ->name('users.bulk-actions');
+
+    /* ============================
+     |  INVITATIONS
+     |============================ */
+    Route::post('users/invite', [UserController::class, 'invite'])
+        ->name('users.invite');
+
+    /* ============================
+     |  PERMISSIONS
+     |============================ */
+    Route::post('users/{user}/permissions/assign', [UserController::class, 'assignPermissions'])
+        ->name('users.permissions.assign');
+
+    Route::post('users/{user}/permissions/remove', [UserController::class, 'removePermissions'])
+        ->name('users.permissions.remove');
+
+    /* ============================
+     |  EXPORTS & STATISTIQUES
+     |============================ */
+    Route::get('users/export', [UserController::class, 'export'])
+        ->name('users.export');
+
+    Route::get('users/export-stats', [UserController::class, 'exportStats'])
+        ->name('users.export-stats');
+    });
+
     
     // Routes pour les enquêtes
     Route::prefix('enquetes')->name('enquetes.')->group(function () {

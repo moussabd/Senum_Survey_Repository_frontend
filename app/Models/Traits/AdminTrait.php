@@ -5,10 +5,7 @@ namespace App\Models\Traits;
 trait AdminTrait
 {
     // Méthodes spécifiques aux admins
-    public function getPermissionsAttribute()
-    {
-        return $this->attributes['permissions'] ?? [];
-    }
+   
 
     public function hasPermission($permission)
     {

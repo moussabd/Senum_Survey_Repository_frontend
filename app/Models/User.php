@@ -76,11 +76,8 @@ class User extends Authenticatable
     public function enquetes()
     {
         // Relation uniquement si c’est un agent
-        if ($this->isAgent()) {
             return $this->hasMany(Enquete::class, 'agent_id');
-        }
-
-        return null;
+        
     }
 
     public function historiqueModifications()
